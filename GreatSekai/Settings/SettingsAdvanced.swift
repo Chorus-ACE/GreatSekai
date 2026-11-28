@@ -15,7 +15,9 @@
 import SDWebImageSwiftUI
 import SekaiKit
 import SwiftUI
+#if !(os(iOS) && targetEnvironment(simulator))
 import Astray
+#endif
 
 #if os(iOS)
 import UIKit
@@ -329,7 +331,9 @@ private enum AdvancedCacheStorage {
         }.value
         bytes[.images] = imageBytes
         bytes[.information, default: 0] += Int64(URLCache.shared.currentDiskUsage)
+        #if !(os(iOS) && targetEnvironment(simulator))
         bytes[.story, default: 0] += try await StoryAssetCache.shared.diskUsage()
+        #endif
         return Snapshot(bytes: bytes)
     }
 
@@ -340,9 +344,11 @@ private enum AdvancedCacheStorage {
                 SDImageCache.shared.clearDisk { continuation.resume() }
             }
         }
+        #if !(os(iOS) && targetEnvironment(simulator))
         if categories.contains(.story) {
             try await StoryAssetCache.shared.clear()
         }
+        #endif
         if categories.contains(.information) {
             URLCache.shared.removeAllCachedResponses()
             CharacterDetailCardStore.shared.invalidate()

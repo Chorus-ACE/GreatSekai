@@ -1,6 +1,8 @@
 // Transcript presentation adapted from Greatdori (Apache-2.0).
 // https://greatdori.com/LICENSE.txt
+#if !(os(iOS) && targetEnvironment(simulator))
 import Astray
+#endif
 import AVKit
 import Combine
 import SekaiKit
@@ -17,12 +19,17 @@ struct StoryDetailView: View {
     @State private var retryID = 0
     @State private var player = AVPlayer()
     @State private var voiceTask: Task<Void, Never>?
-    @State private var currentLineID: Int?
     @State private var voiceLineID: Int?
     @State private var requestedVoiceLineID: Int?
+    #if os(iOS) && targetEnvironment(simulator)
+    private let currentLineID: Int? = nil
+    private let fullscreen = false
+    #else
+    @State private var currentLineID: Int?
     @State private var playing = false
     @State private var fullscreen = false
     @State private var jump: StoryPlayerCommand?
+    #endif
     @State private var searchSelection: Int?
     @State private var searchNavigationID = UUID()
     @State private var detailSheetIsDisplaying = false
@@ -133,6 +140,7 @@ struct StoryDetailView: View {
                     ScrollView {
                         VStack(spacing: fullscreen ? 0 : 20) {
                             if let transcript {
+                                #if !(os(iOS) && targetEnvironment(simulator))
                                 StoryPlayerView(
                                     episode: currentEpisode ?? episode,
                                     locale: locale,
@@ -147,6 +155,7 @@ struct StoryDetailView: View {
                                 )
                                     .frame(height: fullscreen ? geometry.size.height : nil)
                                     .id("story-player")
+                                #endif
                                 if !fullscreen {
                                     DetailSectionsSpacer(height: 15)
                                     LazyVStack(alignment: .leading) {
@@ -358,9 +367,11 @@ struct StoryDetailView: View {
     }
 
     private func jumpTo(_ line: StoryTranscript.Line) {
+        #if !(os(iOS) && targetEnvironment(simulator))
         guard playing else { return }
         stopVoice()
         jump = StoryPlayerCommand(lineID: line.id)
+        #endif
     }
 
     private func playVoice(_ line: StoryTranscript.Line) {
@@ -371,6 +382,10 @@ struct StoryDetailView: View {
         guard let url = line.voiceURL else { return }
         stopVoice()
         requestedVoiceLineID = line.id
+        #if os(iOS) && targetEnvironment(simulator)
+        player.replaceCurrentItem(with: AVPlayerItem(url: url))
+        player.play()
+        #else
         voiceTask = Task {
             do {
                 let file = try await StoryAssetCache.shared.fileURL(at: url)
@@ -383,6 +398,7 @@ struct StoryDetailView: View {
                 if !Task.isCancelled, requestedVoiceLineID == line.id { stopVoice() }
             }
         }
+        #endif
     }
 
     private func stopVoice() {
@@ -396,10 +412,12 @@ struct StoryDetailView: View {
 
     private func load() async {
         stopVoice()
+        #if !(os(iOS) && targetEnvironment(simulator))
         currentLineID = nil
         playing = false
         fullscreen = false
         jump = nil
+        #endif
         searchSelection = nil
         transcript = nil
         currentEpisode = nil

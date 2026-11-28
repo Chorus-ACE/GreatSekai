@@ -120,7 +120,7 @@ import SwiftUI
 @MainActor let allToolsDestinationItems: [ToolDestinationItem] = [
     ToolDestinationItem(title: "App.tools.story-viewer", symbol: "text.bubble", tabValue: .storyViewer, destination: { StoryViewerView() }),
     ToolDestinationItem(title: "App.tools.model3d-viewer", symbol: "cube.transparent", tabValue: .model3DViewer, destination: { Model3DViewerView() }),
-    ToolDestinationItem(title: "App.tools.live2d-viewer", symbol: "person.and.viewfinder", tabValue: .live2dViewer, destination: { Live2DViewerView() }),
+] + live2DToolDestinationItems + [
     ToolDestinationItem(title: "App.tools.music-meta", symbol: "music.note.list", tabValue: .musicMeta, destination: { MusicMetaView() }),
     
     
@@ -174,6 +174,14 @@ import SwiftUI
 //        destination: {ZeileWelcomeView()}
 //    )
 ]
+
+@MainActor private var live2DToolDestinationItems: [ToolDestinationItem] {
+    #if os(iOS) && targetEnvironment(simulator)
+    []
+    #else
+    [ToolDestinationItem(title: "App.tools.live2d-viewer", symbol: "person.and.viewfinder", tabValue: .live2dViewer, destination: { Live2DViewerView() })]
+    #endif
+}
 
 
 struct InfoDestinationItem {
