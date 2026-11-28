@@ -321,10 +321,10 @@ struct FilterItemView: View {
         var body: some View {
             ZStack {
                 RoundedRectangle(cornerRadius: cornerRadius)
-                    .foregroundStyle(isActive ? Color.accentColor : getTertiaryLabelColor())
+                    .foregroundStyle(isActive ? Color.accentColor : getSecondaryLabelColor())
                     .frame(width: textWidth, height: filterItemHeight)
                 content
-                    .foregroundStyle(isActive ? .white : Color.gray)
+                    .foregroundStyle(isActive ? .white : Color.primary /* Color.gray */ )
                     .frame(height: filterItemHeight)
                     .padding(.horizontal, platform == .macOS ? 10 : nil)
                     .onFrameChange(perform: { geometry in

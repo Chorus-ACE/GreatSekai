@@ -268,7 +268,7 @@ struct CustomGroupBox<Content: View>: View {
                         if showGroupBox && !suppressCustomGroupBox {
                             if actualStrokeLineWidth > 0 {
                                 RoundedRectangle(cornerRadius: cornerRadius)
-                                    .strokeBorder(.tint.opacity(0.9), lineWidth: strokeLineWidth)
+                                    .strokeBorder(.tint.opacity(0.9), lineWidth: actualStrokeLineWidth)
                                     .allowsHitTesting(false)
                             }
                         }

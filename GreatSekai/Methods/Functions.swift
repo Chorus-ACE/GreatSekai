@@ -214,13 +214,23 @@ func getPlaceholderColor() -> Color {
 }
 #endif // canImport(DoriAssetShims)
 
-// MARK: getSecondaryBackgroundColor
+// MARK: getTertiaryLabelColor
 @inline(__always)
 func getTertiaryLabelColor() -> Color {
 #if !os(macOS)
     return Color(UIColor.tertiaryLabel)
 #else
     return Color(NSColor.tertiaryLabelColor)
+#endif
+}
+
+// MARK: getSecondaryBackgroundColor
+@inline(__always)
+func getSecondaryLabelColor() -> Color {
+#if !os(macOS)
+    return Color(UIColor.systemGroupedBackground) // FIXME: Correct Color?
+#else
+    return Color(NSColor.secondarySystemFill)
 #endif
 }
 

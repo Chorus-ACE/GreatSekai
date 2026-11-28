@@ -454,6 +454,15 @@ private struct StoryDialogueRow: View {
             .map { String($0.drop(while: { $0.isWhitespace })) }
             .joined(separator: "\n")
     }
+
+    private var dialogueAccessibilityLabel: Text {
+        let original = Text("Story.dialog.line.speaker-\(speaker).speech-\(displayedText)")
+        guard let translation else { return original }
+        let translatedSpeaker = isNarrator ? speaker : translation.speaker
+        let translated = Text("Story.dialog.line.speaker-\(translatedSpeaker).speech-\(translation.text)")
+        return original + Text(verbatim: "\n") + translated
+    }
+
     private var multiple: Bool {
         ["一同", "全员", "全員", "All"].contains(speaker) || ["・", "と", "&"].contains { separator in
             let parts = speaker.components(separatedBy: separator)
@@ -527,7 +536,7 @@ private struct StoryDialogueRow: View {
         .groupBoxStrokeLineWidth(isCurrent ? 3 : 0)
         .textSelection(.enabled)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Story.dialog.line.speaker-\(speaker).speech-\(displayedText)")
+        .accessibilityLabel(dialogueAccessibilityLabel)
         .accessibilityHint("Story.dialog.line.accessibility-hint")
 //        .contextMenu {
 //            Button("Story.copy-dialogue", systemImage: "doc.on.doc") { copyStringToClipboard(line.text) }
