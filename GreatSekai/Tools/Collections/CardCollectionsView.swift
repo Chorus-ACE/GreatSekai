@@ -601,8 +601,9 @@ private struct CollectionCardPicker: View {
     @State private var cards: [Card]?
     @State private var failed = false
     @State private var query = ""
-    @State private var filter = SekaiFilter(forKeys: Card.filterKeys)
-    @State private var sorter = SekaiSorter(keyword: Card.applicableSortingTypes.first ?? .id)
+    private static let preferences = ListPreferences(scope: "collectionCardPicker")
+    @State private var filter = preferences.filter(for: Card.filterKeys)
+    @State private var sorter = preferences.sorter(for: Card.applicableSortingTypes, fallback: SekaiSorter(keyword: Card.applicableSortingTypes.first ?? .id))
     @State private var showFilter = false
     @State private var selectedOnly = false
     @State private var layout = 1
@@ -730,6 +731,8 @@ private struct CollectionCardPicker: View {
             }
         }
         .onDisappear { showFilter = false }
+        .onChange(of: filter) { Self.preferences.save(filter) }
+        .onChange(of: sorter) { Self.preferences.save(sorter) }
         .task(id: retry) {
             failed = false
             let fetched = await Card.allWithCache()

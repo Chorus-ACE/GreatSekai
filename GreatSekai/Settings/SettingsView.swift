@@ -13,6 +13,7 @@
 //===----------------------------------------------------------------------===//
 
 
+import Combine
 import EventKit
 import SekaiKit
 import SwiftUI
@@ -84,6 +85,8 @@ struct SettingsView: View {
                 SettingsLocaleView()
             case "models":
                 SettingsModelsView()
+            case "offline-data":
+                SettingsOfflineDataView()
             case "advanced":
                 SettingsAdvancedView()
             case "about":
@@ -103,27 +106,70 @@ struct SettingsView: View {
     }
 }
 
-struct SettingsOfflineDataView: View {
-    @State var dataSourcePreference: DataSourcePreference = .hybrid
-    var body: some View {
-        Section(content: {
-            Picker("Settings.offline-data.source-preference", selection: $dataSourcePreference, content: {
-                Text("Settings.offline-data.source-preference.selection.hybrid")
-                    .tag(DataSourcePreference.hybrid)
-                Text("Settings.offline-data.source-preference.selection.internet")
-                    .tag(DataSourcePreference.useInternet)
-                Text("Settings.offline-data.source-preference.selection.local")
-                    .tag(DataSourcePreference.useLocal)
-            })
-            .onChange(of: dataSourcePreference, {
-                UserDefaults.standard.setValue(dataSourcePreference.rawValue, forKey: "DataSourcePreference")
-            })
-        }, header: {
-            Text("Settings.offline-data")
-        })
-        .onAppear {
-            dataSourcePreference = DataSourcePreference(rawValue: UserDefaults.standard.string(forKey: "DataSourcePreference") ?? "hybrid") ?? .hybrid
+@MainActor
+private final class OfflineCatalogSettings: ObservableObject {
+    static let shared = OfflineCatalogSettings()
+    @Published var installed = false
+    @Published var busy = false
+    @Published var error: String?
+    @Published var archiveBytes: Int64 = 0
+    @Published var fraction = 0.0
+
+    func refresh() async {
+        installed = await OfflineCatalog.shared.installed
+        archiveBytes = await OfflineCatalog.shared.archiveBytes
+    }
+
+    private func updateProgress(_ done: Int, _ total: Int) {
+        fraction = Double(done) / Double(total)
+    }
+
+    func perform(download: Bool) {
+        guard !busy else { return }
+        busy = true
+        fraction = 0
+        error = nil
+        Task {
+            do {
+                if download {
+                    try await OfflineCatalog.shared.download { done, total in
+                        await self.updateProgress(done, total)
+                    }
+                } else {
+                    try await OfflineCatalog.shared.remove()
+                }
+            } catch {
+                self.error = error.localizedDescription
+            }
+            await refresh()
+            busy = false
         }
+    }
+}
+
+struct SettingsOfflineDataView: View {
+    @ObservedObject private var model = OfflineCatalogSettings.shared
+
+    var body: some View {
+        Section {
+            LabeledContent("Settings.offline-data.archives", value: model.archiveBytes.formatted(.byteCount(style: .file)))
+            if model.busy {
+                ProgressView(value: model.fraction)
+            } else if model.installed {
+                Button("Settings.offline-data.update") { model.perform(download: true) }
+                Button("Settings.offline-data.remove", role: .destructive) { model.perform(download: false) }
+            } else {
+                Button("Settings.offline-data.download") { model.perform(download: true) }
+            }
+            if let error = model.error { Text(verbatim: error) }
+        } header: {
+            Text("Settings.offline-data.information")
+        } footer: {
+            Text("Settings.offline-data.scope")
+        }
+        .task { await model.refresh() }
+
+        OfflineMediaSection()
     }
 }
 
@@ -159,6 +205,7 @@ struct SettingsTab: Hashable {
 
 let settingsTabs: [SettingsTab] = [
     .init(symbol: "globe", name: "Settings.locale", destination: "locale"),
+    .init(symbol: "arrow.down.circle", name: "Settings.offline-data", destination: "offline-data"),
     .init(symbol: "sparkles", name: "Settings.models", destination: "models", note: "NO-FORM"),
     .init(symbol: "rectangle.3.group", name: "Settings.home-edit", destination: "home"),
 //    .init(symbol: "books.vertical", name: "Settings.story-viewer", destination: "story"),

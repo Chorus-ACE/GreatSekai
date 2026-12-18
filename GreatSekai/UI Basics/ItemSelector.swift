@@ -110,11 +110,14 @@ struct ItemSelectorView<Element: Sendable & Hashable & SekaiCachable & SekaiFilt
         self.makeContainer = container
         self.makeSomeContent = eachContent
         self._currentLayout = .init(initialValue: initialLayout)
-        self._filter = .init(initialValue: .init(forKeys: Element.filterKeys))
-        self._sorter = .init(initialValue: initialSorter ?? SekaiSorter(
+        let preferences = ListPreferences(scope: "selector.\(Element.singularName.key)")
+        self.preferences = preferences
+        self._filter = .init(initialValue: preferences.filter(for: Element.filterKeys))
+        let fallback = initialSorter ?? SekaiSorter(
             keyword: Element.applicableSortingTypes.contains(.releaseDate(in: .jp)) ? .releaseDate(in: .jp) : .id,
             direction: .descending
-        ))
+        )
+        self._sorter = .init(initialValue: preferences.sorter(for: Element.applicableSortingTypes, fallback: fallback))
     }
 
     @Environment(\.dismiss) private var dismiss
@@ -123,6 +126,7 @@ struct ItemSelectorView<Element: Sendable & Hashable & SekaiCachable & SekaiFilt
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\._itemSelectorMultiSelectionDisabled) private var isMultipleSelectionDisabled
+    private let preferences: ListPreferences
     @State private var filter: SekaiFilter
     @State private var sorter: SekaiSorter
     @State private var elements: [Element]?
@@ -211,7 +215,7 @@ struct ItemSelectorView<Element: Sendable & Hashable & SekaiCachable & SekaiFilt
                     }
                     .onSubmit {
                         if let elements {
-                            searchedElements = elements.search(for: searchedText)
+                            searchedElements = elements.filter(withSekaiFilter: filter).search(for: searchedText).sorted(withSekaiSorter: sorter)
                         }
                     }
                 } else {
@@ -294,11 +298,13 @@ struct ItemSelectorView<Element: Sendable & Hashable & SekaiCachable & SekaiFilt
             await getList()
         }
         .onChange(of: filter) {
+            preferences.save(filter)
             if let elements {
                 searchedElements = elements.filter(withSekaiFilter: filter).search(for: searchedText).sorted(withSekaiSorter: sorter)
             }
         }
         .onChange(of: sorter) {
+            preferences.save(sorter)
             if let elements {
                 searchedElements = elements.filter(withSekaiFilter: filter).search(for: searchedText).sorted(withSekaiSorter: sorter)
             }

@@ -111,6 +111,7 @@
           "path": "Settings",
           "children": [
             { "path": "SettingsView.swift", "target-membership": [ "GreatSekai/compile-sources" ] },
+            { "path": "OfflineMediaSection.swift", "target-membership": [ "GreatSekai/compile-sources" ] },
             { "path": "SettingsLocaleView.swift", "target-membership": [ "GreatSekai/compile-sources" ] },
             { "path": "SettingsAdvanced.swift", "target-membership": [ "GreatSekai/compile-sources" ] },
             { "path": "SettingsAboutView.swift", "target-membership": [ "GreatSekai/compile-sources" ] },

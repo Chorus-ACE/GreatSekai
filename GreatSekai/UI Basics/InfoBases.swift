@@ -453,21 +453,27 @@ struct SearchViewBase<Element: Identifiable & Sendable & Hashable & SekaiCachabl
         self._currentLayout = .init(initialValue: initialLayout)
         self.unavailablePrompt = "Search.unavailable.\(Element.singularName)"
         self.searchPlaceholder = "Search.prompt.\(Element.pluralName)"
-        self._filter = .init(initialValue: .init(forKeys: Element.filterKeys))
+        let preferences = ListPreferences(scope: "list.\(Element.singularName.key)")
+        self.preferences = preferences
+        self._filter = .init(initialValue: preferences.filter(for: Element.filterKeys))
+        self._sorter = .init(initialValue: preferences.sorter(for: Element.applicableSortingTypes, fallback: Self.defaultSorter))
     }
     
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.horizontalSizeClass) private var hSizeClass
     @Environment(\.colorScheme) private var colorScheme
     @Namespace private var navigationAnimationNamespace
-    @State private var filter: SekaiFilter
-    @State private var sorter: SekaiSorter = {
+    private static var defaultSorter: SekaiSorter {
         let displayOrder = SekaiSorter.Keyword.displayOrder(in: .primaryLocale)
         if Element.applicableSortingTypes.contains(displayOrder) {
             return SekaiSorter(keyword: displayOrder, direction: .ascending)
         }
         return SekaiSorter(keyword: Element.applicableSortingTypes.contains(.releaseDate(in: .jp)) ? .releaseDate(in: .jp) : .id, direction: .descending)
-    }()
+    }
+
+    private let preferences: ListPreferences
+    @State private var filter: SekaiFilter
+    @State private var sorter: SekaiSorter
     @State private var elements: [Element]?
     @State private var searchedElements: [Element]?
     @State private var infoIsAvailable = true
@@ -482,7 +488,7 @@ struct SearchViewBase<Element: Identifiable & Sendable & Hashable & SekaiCachabl
     private var songLevelRange: ClosedRange<Double> {
         let levels = (elements as? [Song] ?? []).flatMap { $0.difficultyLevel.values }
         let minimum = Double(levels.min() ?? 1)
-        return minimum...max(minimum + 1, Double(levels.max() ?? 40))
+        return minimum...Double(levels.max() ?? 40)
     }
 
     private struct RowIdentity: Hashable {
@@ -691,9 +697,11 @@ struct SearchViewBase<Element: Identifiable & Sendable & Hashable & SekaiCachabl
             await getList()
         }
         .onChange(of: filter) {
+            preferences.save(filter)
             updateSearchResults()
         }
         .onChange(of: sorter) {
+            preferences.save(sorter)
             updateSearchResults()
         }
         .onChange(of: searchedText, {

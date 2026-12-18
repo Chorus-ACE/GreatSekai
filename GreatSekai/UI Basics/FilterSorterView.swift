@@ -33,6 +33,11 @@ struct FilterView: View {
     var keys: [SekaiFilter.Key]
     var songLevelRange: ClosedRange<Double> = 5...38
     
+    private var includesVirtualSinger: Bool {
+        guard let units = filter["unit"], !units.isEmpty else { return true }
+        return units.contains(SekaiKit.Unit.virtualSinger.intRawValue)
+    }
+
     let hiddenKeys: [String] = ["characterMatchingStrategy"]
     
     @Environment(\.horizontalSizeClass) var sizeClass
@@ -44,7 +49,7 @@ struct FilterView: View {
                     if !hiddenKeys.contains(key.id)
                         && !(key.id == Card.supportUnitFilterKey.id
                              && keys.contains(where: { $0.id == "unit" })
-                             && !(filter["unit"]?.contains(SekaiKit.Unit.virtualSinger.intRawValue) ?? true)) {
+                             && !includesVirtualSinger) {
                         if key.id == Song.levelFilterKey.id {
                             SongLevelFilterView(filter: $filter, key: key, range: songLevelRange)
                         } else {
@@ -102,14 +107,16 @@ private struct SongLevelFilterView: View {
                             .monospacedDigit()
                             .contentTransition(.numericText())
                             .lineLimit(1)
-                        Stepper(key.title, value: level, in: range, step: 1)
-                            .labelsHidden()
+                        if range.lowerBound < range.upperBound {
+                            Stepper(key.title, value: level, in: range, step: 1)
+                                .labelsHidden()
+                        }
                     }
                 }
             }
             .toggleStyle(.switch)
             .tint(.accentColor)
-            if enabled.wrappedValue {
+            if enabled.wrappedValue && range.lowerBound < range.upperBound {
                 Slider(value: level, in: range, step: 1) {
                     Text(key.title)
                 }

@@ -22,8 +22,7 @@ struct EventInfoForHome: View {
     private var eventImageURL: URL
     private var eventImageAltURL: URL
     private var title: LocalizableData<String>
-    private var startAt: LocalizableData<Date>
-    private var endAt: LocalizableData<Date>
+    private var event: Event
     private var locale: SekaiLocale?
     private var showsCountdown: Bool
     
@@ -31,8 +30,7 @@ struct EventInfoForHome: View {
         self.eventImageURL = event.bannerImageURL(in: locale ?? SekaiLocale.primaryLocale)
         self.eventImageAltURL = event.bannerImageAltURL(in: locale ?? SekaiLocale.primaryLocale)
         self.title = event.title
-        self.startAt = event.startDate
-        self.endAt = event.aggregateDate
+        self.event = event
         self.locale = locale
         self.showsCountdown = showsCountdown
     }
@@ -58,20 +56,15 @@ struct EventInfoForHome: View {
             }
             
             if showsCountdown { // Accually Title & Countdown
-                Text(locale != nil ? (title.localizedData?[locale!] ?? title.localizedData?.jp ?? "") : (title.majorValue ?? ""))
+                Text(locale.flatMap { title.localizedData?[$0] } ?? title.majorValue ?? "")
                     .bold()
                     .font(.title3)
                     .multilineTextAlignment(.center)
                 Group {
-                    if let startDate = locale != nil ? startAt.localizedData?[locale!] : startAt.majorValue,
-                       let endDate = locale != nil ? endAt.localizedData?[locale!] : endAt.majorValue {
-                        if startDate > .now {
-                            Text("Events.countdown.start-at.\(Text(startDate, style: .relative)).\(locale != nil ? "(\(locale!.rawValue.uppercased()))" : "")")
-                        } else if endDate > .now {
-                            Text("Events.countdown.end-at.\(Text(endDate, style: .relative)).\(locale != nil ? "(\(locale!.rawValue.uppercased()))" : "")")
-                        } else {
-                            Text("Events.countdown.ended.\(locale != nil ? "(\(locale!.rawValue.uppercased()))" : "")")
-                        }
+                    if let region = locale ?? event.startDate.majorLocale,
+                       event.startDate.localizedData?[region] != nil,
+                       event.aggregateDate.localizedData?[region] != nil || event.endDate.localizedData?[region] != nil {
+                        CountdownText(event).countdown(in: region)
                     } else {
                         Text("Events.countdown.unstarted.\(locale != nil ? "(\(locale!.rawValue.uppercased()))" : "")")
                     }

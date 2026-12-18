@@ -301,10 +301,10 @@ private struct CardDetailSkillsView: View {
                         true: String(localized: "Card.arts.trained")
                     ])
                 }
-                Spacer()
                 if availableLocales.count > 1 {
                     DetailSectionOptionPicker(selection: $locale, options: availableLocales)
                 }
+                Spacer()
             }
             .frame(maxWidth: infoContentMaxWidth)
             .detailSectionHeader()
