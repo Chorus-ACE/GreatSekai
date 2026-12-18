@@ -13,14 +13,14 @@ struct SongDetailDifficultiesView: View {
     @State var difficulty: Song.Difficulty? = nil
     var body: some View {
         Section(content: {
-            if let difficulty {
+            if let difficulty, let level = information.song.difficultyLevel[difficulty] {
                 CustomGroupBox {
                     VStack {
                         Group {
                             ListItem(title: {
                                 Text("Song.difficulties.level")
                             }, value: {
-                                SongDifficultyIndicator(difficulty: difficulty, level: information.song.difficultyLevel[difficulty] ?? 0)
+                                SongDifficultyIndicator(difficulty: difficulty, level: level)
                             })
                             
                             ListItem(title: {

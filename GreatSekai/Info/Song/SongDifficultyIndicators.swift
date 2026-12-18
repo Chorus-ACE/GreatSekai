@@ -19,12 +19,12 @@ import SwiftUI
 
 // MARK: SongDifficultiesIndicator
 struct SongDifficultiesIndicator: View {
-    var information: [Song.Difficulty: Int]
+    var information: [Song.Difficulty: Song.Level]
     var allAvailableDifficulties: [Song.Difficulty]
     
     @Environment(\.highlightedSongLevel) var highlightedLevel
     
-    init (_ difficulty: [Song.Difficulty: Int]) {
+    init (_ difficulty: [Song.Difficulty: Song.Level]) {
         self.information = difficulty
         
         var difficultyAvailability: [Song.Difficulty] = []
@@ -52,7 +52,7 @@ struct SongDifficultiesIndicator: View {
     func shallFade(_ item: Song.Difficulty) -> Bool {
         guard let level = information[item] else { return true }
         guard let highlightedLevel else { return false }
-        return highlightedLevel != level
+        return highlightedLevel != level.filterID
     }
 }
 
@@ -63,7 +63,7 @@ struct SongDifficultyIndicator: View {
     
     @Environment(\.colorScheme) var colorScheme
     var difficulty: Song.Difficulty?
-    var level: Int
+    var level: Song.Level
     
     var body: some View {
         ZStack {
@@ -80,7 +80,10 @@ struct SongDifficultyIndicator: View {
                     $0.foregroundStyle(difficulty?.color ?? .secondary)
                 })
                 .frame(width: Self.diameter, height: Self.diameter)
-            Text("\(level)")
+            Text(verbatim: level.description)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .frame(width: Self.diameter * 0.9)
                 .foregroundStyle(.white)
                 .fontWeight(platform == .macOS ? .semibold : .bold)
                 .scaleEffect(platform == .macOS ? 1 : 0.9)

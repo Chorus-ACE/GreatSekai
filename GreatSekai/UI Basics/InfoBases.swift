@@ -485,10 +485,14 @@ struct SearchViewBase<Element: Identifiable & Sendable & Hashable & SekaiCachabl
     @State private var searchTask: Task<Void, Never>?
     @State private var searchRevision = 0
 
-    private var songLevelRange: ClosedRange<Double> {
+    private var songLevels: [Song.Level] {
         let levels = (elements as? [Song] ?? []).flatMap { $0.difficultyLevel.values }
-        let minimum = Double(levels.min() ?? 1)
-        return minimum...Double(levels.max() ?? 40)
+        var choices = Set(levels)
+        // Keep a saved selection reachable when switching servers.
+        if let id = filter[Song.levelFilterKey.id]?.first ?? nil, let selected = Song.Level(filterID: id) {
+            choices.insert(selected)
+        }
+        return choices.sorted()
     }
 
     private struct RowIdentity: Hashable {
@@ -660,7 +664,7 @@ struct SearchViewBase<Element: Identifiable & Sendable & Hashable & SekaiCachabl
         .wrapIf(hSizeClass == .regular) { content in
             content
                 .inspector(isPresented: $showFilterSheet) {
-                    FilterView(filter: $filter, keys: Element.filterKeys, songLevelRange: songLevelRange)
+                    FilterView(filter: $filter, keys: Element.filterKeys, songLevels: songLevels)
                         .presentationDetents([.medium, .large])
                         .presentationDragIndicator(.visible)
                         .presentationBackgroundInteraction(.enabled)
@@ -668,7 +672,7 @@ struct SearchViewBase<Element: Identifiable & Sendable & Hashable & SekaiCachabl
         } else: { content in
             content
                 .sheet(isPresented: $showFilterSheet) {
-                    FilterView(filter: $filter, keys: Element.filterKeys, songLevelRange: songLevelRange)
+                    FilterView(filter: $filter, keys: Element.filterKeys, songLevels: songLevels)
                         .presentationDetents([.medium, .large])
                         .presentationDragIndicator(.visible)
                         .presentationBackgroundInteraction(.enabled)

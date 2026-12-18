@@ -238,11 +238,14 @@ struct MusicMetaView: View {
         var id: String { meta.id }
         let song: Song
         let meta: MusicMeta
-        let level: Int
+        let level: Song.Level
         let notes: Int
         var title: String { song.title.majorValue ?? "#\(song.id)" }
         var musicID: Int { song.id }
-        var difficultyRank: Int { level * 10 + (Song.Difficulty.allCases.firstIndex(of: meta.difficulty) ?? 0) }
+        var difficultyRank: Int {
+            let rank = level.number * 2 + (level.isPlus ? 1 : 0)
+            return rank * Song.Difficulty.allCases.count + (Song.Difficulty.allCases.firstIndex(of: meta.difficulty) ?? 0)
+        }
         var duration: Double { meta.duration }
         var baseScore: Double { meta.baseScore }
         var feverScore: Double { meta.feverScore }

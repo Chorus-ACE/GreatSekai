@@ -31,7 +31,7 @@ let filterOptionAnimationDuration: CGFloat = 0.1
 struct FilterView: View {
     @Binding var filter: SekaiFilter
     var keys: [SekaiFilter.Key]
-    var songLevelRange: ClosedRange<Double> = 5...38
+    var songLevels: [Song.Level] = []
     
     private var includesVirtualSinger: Bool {
         guard let units = filter["unit"], !units.isEmpty else { return true }
@@ -51,7 +51,7 @@ struct FilterView: View {
                              && keys.contains(where: { $0.id == "unit" })
                              && !includesVirtualSinger) {
                         if key.id == Song.levelFilterKey.id {
-                            SongLevelFilterView(filter: $filter, key: key, range: songLevelRange)
+                            SongLevelFilterView(filter: $filter, key: key, levels: songLevels)
                         } else {
                             FilterItemView(filter: $filter, key: key, allKeys: keys)
                         }
@@ -83,18 +83,32 @@ struct FilterView: View {
 private struct SongLevelFilterView: View {
     @Binding var filter: SekaiFilter
     let key: SekaiFilter.Key
-    let range: ClosedRange<Double>
+    let levels: [Song.Level]
+
+    private var range: ClosedRange<Double> { 0...Double(max(0, levels.count - 1)) }
 
     private var enabled: Binding<Bool> {
-        Binding(get: { !(filter[key]?.isEmpty ?? true) }, set: {
-            filter[key.id] = $0 ? [Int(range.lowerBound)] : []
+        Binding(get: { !(filter[key]?.isEmpty ?? true) }, set: { enabled in
+            if enabled, let first = levels.first {
+                filter[key.id] = [first.filterID]
+            } else {
+                filter[key.id] = []
+            }
         })
     }
-    private var level: Binding<Double> {
+
+    private var selectedID: Int? { filter[key]?.first ?? nil }
+
+    private var index: Binding<Double> {
         Binding(get: {
-            Double(filter[key]?.compactMap { $0 }.first ?? Int(range.lowerBound))
-        }, set: { filter[key.id] = [Int($0)] })
+            Double(levels.firstIndex { $0.filterID == selectedID } ?? 0)
+        }, set: { value in
+            let position = Int(value.rounded())
+            guard levels.indices.contains(position) else { return }
+            filter[key.id] = [levels[position].filterID]
+        })
     }
+
     var body: some View {
         VStack(alignment: .leading) {
             Toggle(isOn: enabled) {
@@ -102,29 +116,31 @@ private struct SongLevelFilterView: View {
                     Text(key.title)
                         .bold()
                     Spacer()
-                    if enabled.wrappedValue {
-                        Text(Int(level.wrappedValue).formatted())
+                    if let selectedID, let level = Song.Level(filterID: selectedID) {
+                        Text(verbatim: level.description)
                             .monospacedDigit()
                             .contentTransition(.numericText())
                             .lineLimit(1)
-                        if range.lowerBound < range.upperBound {
-                            Stepper(key.title, value: level, in: range, step: 1)
+                        if levels.count > 1 {
+                            Stepper(key.title, value: index, in: range, step: 1)
                                 .labelsHidden()
                         }
                     }
                 }
             }
+            .disabled(levels.isEmpty && !enabled.wrappedValue)
             .toggleStyle(.switch)
             .tint(.accentColor)
-            if enabled.wrappedValue && range.lowerBound < range.upperBound {
-                Slider(value: level, in: range, step: 1) {
+            if levels.count > 1, let selectedID, let level = Song.Level(filterID: selectedID) {
+                Slider(value: index, in: range, step: 1) {
                     Text(key.title)
                 }
                     .labelsHidden()
+                    .accessibilityValue(level.description)
             }
         }
         .animation(.default, value: enabled.wrappedValue)
-        .animation(.default, value: level.wrappedValue)
+        .animation(.default, value: index.wrappedValue)
     }
 }
 
